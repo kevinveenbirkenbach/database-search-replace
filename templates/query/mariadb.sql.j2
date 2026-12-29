@@ -15,7 +15,7 @@ CREATE TEMPORARY TABLE IF NOT EXISTS search_results (
   table_name    VARCHAR(255),
   column_name   VARCHAR(255),
   value         LONGTEXT
-);
+) DEFAULT CHARACTER SET utf8mb4;
 
 SET @search_text := CONVERT(X'{{ search_hex }}' USING utf8mb4);
 SET @pattern := CONCAT('%', @search_text, '%');
@@ -45,8 +45,9 @@ BEGIN
     SET @sql = CONCAT(
       'INSERT INTO search_results(table_schema, table_name, column_name, value) ',
       'SELECT ', QUOTE(v_schema), ', ', QUOTE(v_table), ', ', QUOTE(v_column), ', ',
-      'CAST(`', v_column, '` AS CHAR) FROM `', v_schema, '`.`', v_table, '` ',
-      'WHERE `', v_column, '` LIKE ?'
+      'CAST(`', REPLACE(v_column, '`', '``'), '` AS CHAR) ',
+      'FROM `', REPLACE(v_schema, '`', '``'), '`.`', REPLACE(v_table, '`', '``'), '` ',
+      'WHERE `', REPLACE(v_column, '`', '``'), '` LIKE ?'
     );
     PREPARE stmt FROM @sql;
     SET @p1 = @pattern;
@@ -106,9 +107,9 @@ BEGIN
     IF done = 1 THEN LEAVE read_loop; END IF;
 
     SET @sql = CONCAT(
-      'UPDATE `', v_schema, '`.`', v_table, '` ',
-      'SET `', v_column, '` = REPLACE(`', v_column, '`, ?, ?) ',
-      'WHERE `', v_column, '` LIKE ?'
+      'UPDATE `', REPLACE(v_schema, '`', '``'), '`.`', REPLACE(v_table, '`', '``'), '` ',
+      'SET `', REPLACE(v_column, '`', '``'), '` = REPLACE(`', REPLACE(v_column, '`', '``'), '`, ?, ?) ',
+      'WHERE `', REPLACE(v_column, '`', '``'), '` LIKE ?'
     );
     PREPARE stmt FROM @sql;
     SET @p1 = @search_text;

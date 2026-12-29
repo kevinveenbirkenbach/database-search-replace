@@ -76,25 +76,11 @@ def run_client(sql_text: str, args):
             "-d", args.database,
         ]
 
+        cmd = [*base_psql, "-f", "-"]  # read SQL from stdin
         if args.container:
-            cmd = [
-                "docker", "exec", "-i", "-e", "PGPASSWORD", args.container,
-                *base_psql, "-f", "-"  # read SQL from stdin
-            ]
-            print("Executing:", " ".join(cmd))
-            subprocess.run(cmd, check=True, input=sql_text.encode("utf-8"), env=env)
-        else:
-            tmp_sql_path = Path.cwd() / ".pg_bulk_find_replace.sql"
-            tmp_sql_path.write_text(sql_text, encoding="utf-8")
-            cmd = [*base_psql, "-f", str(tmp_sql_path)]
-            try:
-                print("Executing:", " ".join(cmd))
-                subprocess.run(cmd, check=True, env=env)
-            finally:
-                try:
-                    tmp_sql_path.unlink(missing_ok=True)
-                except Exception:
-                    pass
+            cmd = ["docker", "exec", "-i", "-e", "PGPASSWORD", args.container, *cmd]
+        print("Executing:", " ".join(cmd))
+        subprocess.run(cmd, check=True, input=sql_text.encode("utf-8"), env=env)
 
     else:  # MariaDB
         env = os.environ.copy()

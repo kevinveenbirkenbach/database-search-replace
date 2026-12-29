@@ -52,6 +52,11 @@ class ClientTest(unittest.TestCase):
                 self.assertEqual(call.kwargs["env"][name], "s3cret")
                 self.assertNotIn("s3cret", " ".join(command) + output)
 
+    def test_a_local_postgres_run_takes_the_script_from_its_input(self):
+        call, _ = self.start("-p", "s3cret")
+        self.assertEqual(call.args[0][-2:], ["-f", "-"])
+        self.assertEqual(call.kwargs["input"], render("postgres", "search", "old", None).encode())
+
     def test_the_password_comes_from_the_variable_when_none_is_given(self):
         call, _ = self.start("-t", "mariadb", environment={"DB_PASSWORD": "s3cret"})
         self.assertEqual(call.kwargs["env"]["MYSQL_PWD"], "s3cret")
