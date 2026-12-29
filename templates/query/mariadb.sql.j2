@@ -1,12 +1,12 @@
 -- Rendered by Jinja2 for MariaDB
 -- mode: {{ mode }}
--- search: {{ search_text }}
--- replace: {{ replace_text if replace_text is not none else '(none)' }}
 
 -- Notes:
 -- * Uses a cursor over INFORMATION_SCHEMA.COLUMNS to generate dynamic statements.
 -- * Search mode collects matches into a TEMPORARY TABLE and prints them.
 -- * Replace mode disables foreign_key_checks for the session to avoid FK ordering issues, then restores it.
+
+SET NAMES utf8mb4;
 
 {% if mode == 'search' %}
 
@@ -15,9 +15,9 @@ CREATE TEMPORARY TABLE IF NOT EXISTS search_results (
   table_name    VARCHAR(255),
   column_name   VARCHAR(255),
   value         LONGTEXT
-);
+) DEFAULT CHARACTER SET utf8mb4;
 
-SET @search_text := '{{ search_text | replace("'", "''") }}';
+SET @search_text := CONVERT(X'{{ search_hex }}' USING utf8mb4);
 SET @pattern := CONCAT('%', @search_text, '%');
 
 DELIMITER $$
@@ -32,7 +32,7 @@ BEGIN
   DECLARE cur CURSOR FOR
     SELECT table_schema, table_name, column_name
     FROM information_schema.columns
-    WHERE table_schema NOT IN ('mysql','information_schema','performance_schema','sys')
+    WHERE table_schema = DATABASE()
       AND data_type IN ('varchar','text','tinytext','mediumtext','longtext');
 
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
@@ -45,8 +45,9 @@ BEGIN
     SET @sql = CONCAT(
       'INSERT INTO search_results(table_schema, table_name, column_name, value) ',
       'SELECT ', QUOTE(v_schema), ', ', QUOTE(v_table), ', ', QUOTE(v_column), ', ',
-      'CAST(`', v_column, '` AS CHAR) FROM `', v_schema, '`.`', v_table, '` ',
-      'WHERE `', v_column, '` LIKE ?'
+      'CAST(`', REPLACE(v_column, '`', '``'), '` AS CHAR) ',
+      'FROM `', REPLACE(v_schema, '`', '``'), '`.`', REPLACE(v_table, '`', '``'), '` ',
+      'WHERE `', REPLACE(v_column, '`', '``'), '` LIKE ?'
     );
     PREPARE stmt FROM @sql;
     SET @p1 = @pattern;
@@ -74,8 +75,8 @@ CREATE TEMPORARY TABLE IF NOT EXISTS replace_summary (
   rows_updated  BIGINT
 );
 
-SET @search_text  := '{{ search_text  | replace("'", "''") }}';
-SET @replace_text := '{{ replace_text | replace("'", "''") }}';
+SET @search_text  := CONVERT(X'{{ search_hex }}' USING utf8mb4);
+SET @replace_text := CONVERT(X'{{ replace_hex }}' USING utf8mb4);
 SET @pattern := CONCAT('%', @search_text, '%');
 
 -- Disable FK checks for the session (no superuser required in MariaDB)
@@ -95,7 +96,7 @@ BEGIN
   DECLARE cur CURSOR FOR
     SELECT table_schema, table_name, column_name
     FROM information_schema.columns
-    WHERE table_schema NOT IN ('mysql','information_schema','performance_schema','sys')
+    WHERE table_schema = DATABASE()
       AND data_type IN ('varchar','text','tinytext','mediumtext','longtext');
 
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
@@ -106,9 +107,9 @@ BEGIN
     IF done = 1 THEN LEAVE read_loop; END IF;
 
     SET @sql = CONCAT(
-      'UPDATE `', v_schema, '`.`', v_table, '` ',
-      'SET `', v_column, '` = REPLACE(`', v_column, '`, ?, ?) ',
-      'WHERE `', v_column, '` LIKE ?'
+      'UPDATE `', REPLACE(v_schema, '`', '``'), '`.`', REPLACE(v_table, '`', '``'), '` ',
+      'SET `', REPLACE(v_column, '`', '``'), '` = REPLACE(`', REPLACE(v_column, '`', '``'), '`, ?, ?) ',
+      'WHERE `', REPLACE(v_column, '`', '``'), '` LIKE ?'
     );
     PREPARE stmt FROM @sql;
     SET @p1 = @search_text;
