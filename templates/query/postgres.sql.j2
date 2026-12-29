@@ -1,7 +1,5 @@
 -- Rendered by Jinja2 from templates/query.sql.j2
 -- mode: {{ mode }}
--- search: {{ search_text }}
--- replace: {{ replace_text if replace_text is not none else '(none)' }}
 
 SET client_min_messages = NOTICE;
 
@@ -20,7 +18,7 @@ TRUNCATE search_results;
 DO $$
 DECLARE
   r RECORD;
-  search_text TEXT := '{{ search_text | replace("'", "''") }}';
+  search_text TEXT := convert_from(decode('{{ search_hex }}', 'hex'), 'UTF8');
   pattern     TEXT := '%' || search_text || '%';
   sql         TEXT;
 BEGIN
@@ -173,8 +171,8 @@ SET CONSTRAINTS ALL DEFERRED;
 DO $$
 DECLARE
   r RECORD;
-  search_text  TEXT := '{{ search_text  | replace("'", "''") }}';
-  replace_text TEXT := '{{ replace_text | replace("'", "''") }}';
+  search_text  TEXT := convert_from(decode('{{ search_hex }}', 'hex'), 'UTF8');
+  replace_text TEXT := convert_from(decode('{{ replace_hex }}', 'hex'), 'UTF8');
   pattern      TEXT := '%' || search_text || '%';
   sql          TEXT;
   updated_rows BIGINT;

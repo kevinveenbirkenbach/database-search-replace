@@ -74,7 +74,7 @@ dbsr --type mariadb -d mydb -U root -p 'secret' -s ":old" -r ":new" -c mariadb
   -t, --type TEXT           Database type: postgres | mariadb (default: postgres)
   -d, --database TEXT       (required) Database name
   -U, --user TEXT           Database user (default: postgres)
-  -p, --password TEXT       (required) Database password
+  -p, --password TEXT       Database password (without it: the variable DB_PASSWORD, else a prompt)
   -H, --host TEXT           Host (default: localhost)
   -P, --port INT            Port (default: 5432; for --type mariadb, auto-switches to 3306 if left at 5432)
   -s, --search TEXT         (required) Search term
@@ -95,7 +95,7 @@ dbsr --type mariadb -d mydb -U root -p 'secret' -s ":old" -r ":new" -c mariadb
 
 * **MariaDB**
 
-  * Search: iterates over text-like columns via `INFORMATION_SCHEMA.COLUMNS`, collects matches.
+  * Search: iterates over the text-like columns of the database named with `-d` via `INFORMATION_SCHEMA.COLUMNS`, collects matches.
   * Replace: sets `foreign_key_checks=0` **for the session**, performs updates, and restores the original setting.
 
 > ⚠️ Always take a backup or run in a staging environment before using **replace** mode in production.
